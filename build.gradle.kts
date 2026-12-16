@@ -4,10 +4,11 @@ plugins {
     java
     idea
     kotlin("jvm") version "2.1.20"
-    id("com.gradleup.shadow") version "9.0.2"
+    id("com.gradleup.shadow") version "9.2.2"
 }
 
 group = "me.mucloud"
+version = "VoidLand V0 Beta"
 val DEV = 1
 
 repositories {
@@ -38,9 +39,9 @@ tasks{
         compilerOptions.jvmTarget.set(JvmTarget.JVM_11)
     }
 
-    shadowJar{
-        archiveFileName = "${rootProject.name}_$version.$DEV.jar"
-        dependencies{
+    shadowJar {
+        archiveFileName.set("${rootProject.name}_$version.$DEV.jar")
+        dependencies {
             include(dependency("org.jetbrains.kotlin:.*"))
             include(dependency("org.jetbrains.kotlinx:.*"))
         }

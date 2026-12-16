@@ -1,13 +1,13 @@
 #====================================================
 name: MK-JoinMessage
 main: me.mucloud.mcplugin.MK.JoinMessage.Main
-version: SakuraOcean V2
-versionCN: 樱花の海 · V2
+version: VoidLand V0 Beta
+versionCN: 虚空之地 · V0 Beta
 internalVersion: 1
 authors: [ Mu_Cloud ]
 #====================================================
-versionCNV: "§d樱花§7の§3海 §6§lV2"
-versionV: "§dSakura§3Ocean §6§lV2"
+versionCNV: "§d虚空§7之§3地 §6§lV0 Beta"
+versionV: "§7VoidLand §6§lV0 Beta"
 #====================================================
 softdepend: [ PlaceholderAPI ]
 #====================================================

@@ -32,22 +32,18 @@ object Listener: Listener{
                 targetG.addMember(targetP)
             }
             e.joinMessage = MessageSender.convert(targetP, targetG.getJoinMessage())
-            Bukkit.getOnlinePlayers().forEach{
-                it.playSound(it, targetG.getSound(), 1.0F, 1.0F)
-            }
+            Bukkit.getOnlinePlayers().forEach { it.playSound(it, targetG.getSound(), 1.0F, 1.0F) }
         }
     }
 
     @EventHandler fun onExitServerListener(e: PlayerQuitEvent){
         val targetP = e.player
         val targetG = GroupManager.getGroup(targetP)
-        if(GroupManager.isSpyPlayer(targetP)){
+        if(GroupManager.isSpyPlayer(targetP) || targetG == null){
             e.quitMessage = null
         }else{
-            e.quitMessage = MessageSender.convert(targetP, targetG!!.getExitMessage())
-            Bukkit.getOnlinePlayers().forEach{
-                it.playSound(it, targetG.getSound(), 1.0F, 0F)
-            }
+            e.quitMessage = MessageSender.convert(targetP, targetG.getExitMessage())
+            Bukkit.getOnlinePlayers().forEach { it.playSound(it, targetG.getSound(), 1.0F, 0F) }
         }
     }
 

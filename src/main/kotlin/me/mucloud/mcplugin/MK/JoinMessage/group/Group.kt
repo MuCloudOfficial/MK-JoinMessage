@@ -1,9 +1,10 @@
 package me.mucloud.mcplugin.MK.JoinMessage.group
 
 import me.mucloud.mcplugin.MK.JoinMessage.internal.SendMode
+import org.bukkit.Bukkit
 import org.bukkit.OfflinePlayer
 import org.bukkit.Sound
-import org.bukkit.entity.Player
+import java.util.UUID
 
 class Group(
     private var Name: String,
@@ -11,8 +12,8 @@ class Group(
     private var SOUND: Sound = Sound.BLOCK_NOTE_BLOCK_PLING,
     private var JoinMessage: String = "§7[§a+§7] {player}",
     private var ExitMessage: String = "§7[§4-§7] {player}",
-    private val Member: MutableList<Player> = mutableListOf()
-): Iterable<Player>{
+    private val Member: MutableSet<UUID> = linkedSetOf()
+): Iterable<OfflinePlayer>{
 
     fun getName(): String = Name
     fun getJoinMessage(): String = JoinMessage
@@ -32,25 +33,11 @@ class Group(
         SOUND = sound
     }
 
-    fun addMember(player: Player): Boolean{
-        if(contains(player)){
-            return false
-        }
-        Member.add(player)
-        return true
-    }
+    fun addMember(player: OfflinePlayer): Boolean = Member.add(player.uniqueId)
 
-    fun delMember(player: Player): Boolean{
-        Member.forEach {
-            if(player.uniqueId == it.uniqueId){
-                Member.remove(it)
-                return true
-            }
-        }
-        return false
-    }
+    fun delMember(player: OfflinePlayer): Boolean = Member.remove(player.uniqueId)
 
-    fun getMembers(): List<Player> = Member
+    fun getMembers(): Set<UUID> = Member
 
     fun info(): String {
         val res = StringBuilder()
@@ -59,13 +46,7 @@ class Group(
         res.append("| 进服消息: $JoinMessage\n")
         res.append("| 退服消息: $ExitMessage\n")
         res.append("| 该组当前成员(${Member.size}):\n| ")
-        Member.forEach {
-            if(Member.lastIndexOf(it) == 0){
-                res.append(it.name)
-            }else{
-                res.append(it.name + ", ")
-            }
-        }
+        res.append(Member.mapNotNull { Bukkit.getOfflinePlayer(it).name }.joinToString(", "))
         return res.toString()
     }
 
@@ -73,16 +54,9 @@ class Group(
         return name == Name
     }
 
-    fun contains(player: OfflinePlayer): Boolean{
-        Member.forEach {
-            if(player.uniqueId == it.uniqueId){
-                return true
-            }
-        }
-        return false
-    }
+    fun contains(player: OfflinePlayer): Boolean = Member.contains(player.uniqueId)
 
     fun size(): Int = Member.size
-    override fun iterator(): Iterator<Player> = Member.iterator()
+    override fun iterator(): Iterator<OfflinePlayer> = Member.map { Bukkit.getOfflinePlayer(it) }.iterator()
 
 }

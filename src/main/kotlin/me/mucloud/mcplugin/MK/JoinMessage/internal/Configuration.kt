@@ -27,7 +27,7 @@ object Configuration {
             Config = YamlConfiguration.loadConfiguration(ConfigFile).also { it.options().parseComments(true) }.apply{
                 set("checkUpdate", checkUpdate)
                 set("allowSpy", allowSpy)
-                set("Groups", GroupSection)
+                createSection("Groups")
                 setComments("checkUpdate",listOf("是否检查更新"))
                 setComments("allowSpy", listOf("是否允许可静默进入服务器的用户组"))
                 setComments("Groups", listOf("用户组"))
@@ -42,20 +42,34 @@ object Configuration {
         Config.apply { load(ConfigFile)
             checkUpdate = getBoolean("checkUpdate")
             allowSpy = getBoolean("allowSpy")
-           val rawGroupConf = getConfigurationSection("Groups")
-            if(rawGroupConf == null){
-                GroupSection = GroupManager.POOL()
-            }else{
-                rawGroupConf.getValues(false) .forEach { g ->
-                    when(g.key.split(".").last()){
-                        "DEFAULT" -> insertUser2Group(g.key, GroupManager.DEFAULT_GROUP())
-                        "SPY" -> insertUser2Group(g.key, GroupManager.SPY())
-                        else -> insertUser2Group(g.key,
+            // Groups 写成列表（历史文件里是 "Groups: []"）时 getConfigurationSection 拿不到，
+            // 这里统一处理掉，避免后面 Group.save 拿不到 section
+            val rawGroups = get("Groups")
+            if (rawGroups !is org.bukkit.configuration.ConfigurationSection) {
+                set("Groups", null)
+                createSection("Groups")
+            }
+            val groupConf = getConfigurationSection("Groups") ?: createSection("Groups")
+            groupConf.getValues(false).forEach { (key, _) ->
+                val name = key.split(".").last()
+                when(name){
+                    "DEFAULT" -> {
+                        GroupManager.DEFAULT_GROUP().apply {
+                            setSound(readSound(key))
+                            setJoinMessage(getString("Groups.${key}.JoinMessage") ?: getJoinMessage())
+                            setExitMessage(getString("Groups.${key}.ExitMessage") ?: getExitMessage())
+                        }
+                        insertUser2Group(key, GroupManager.DEFAULT_GROUP())
+                    }
+                    "SPY" -> insertUser2Group(key, GroupManager.SPY())
+                    else -> {
+                        if (GroupManager.getGroup(name) != null) return@forEach
+                        insertUser2Group(key,
                             Group(
-                                g.key.split(".").last(),
-                                SOUND = org.bukkit.Sound.valueOf(getString("${g.key}.Sound") ?: "BLOCK_NOTE_BLOCK_PLING"),
-                                JoinMessage = getString("${g.key}.JoinMessage") ?: "§7[§a+§7] {player}",
-                                ExitMessage = getString("${g.key}.ExitMessage") ?: "§7[§4-§7] {player}"
+                                name,
+                                SOUND = readSound(key),
+                                JoinMessage = getString("Groups.${key}.JoinMessage") ?: "§7[§a+§7] {player}",
+                                ExitMessage = getString("Groups.${key}.ExitMessage") ?: "§7[§4-§7] {player}"
                             )
                         )
                     }
@@ -64,9 +78,19 @@ object Configuration {
         }
     }
 
+    private fun readSound(key: String): org.bukkit.Sound {
+        val raw = Config.getString("Groups.${key}.sound") ?: Config.getString("Groups.${key}.Sound")
+            ?: return org.bukkit.Sound.BLOCK_NOTE_BLOCK_PLING
+        return try {
+            org.bukkit.Sound.valueOf(raw)
+        } catch (_: IllegalArgumentException) {
+            org.bukkit.Sound.BLOCK_NOTE_BLOCK_PLING
+        }
+    }
+
     internal fun insertUser2Group(gKey: String, group: Group){
-        Config.getStringList("${gKey}.Members").forEach{ m ->
-            group.addMember(Bukkit.getPlayer(m) ?: return@forEach) //todo("Msg/Logger")
+        Config.getStringList("Groups.${gKey}.Members").forEach { m ->
+            group.addMember(Bukkit.getOfflinePlayer(m))
         }
     }
 
@@ -77,12 +101,13 @@ object Configuration {
     internal fun save() = Config.save(ConfigFile)
 
     fun Group.save(){
-        Config.getConfigurationSection("Groups.${getName()}")!!.apply {
-            set("sound", getSound().name)
-            set("JoinMessage", getJoinMessage())
-            set("ExitMessage", getExitMessage())
-            set("Members", getMembers().map { it.name })
-        }
+        val path = "Groups.${getName()}"
+        val section = Config.getConfigurationSection(path)
+            ?: Config.createSection(path)
+        section.set("sound", getSound().name)
+        section.set("JoinMessage", getJoinMessage())
+        section.set("ExitMessage", getExitMessage())
+        section.set("Members", getMembers().mapNotNull { Bukkit.getOfflinePlayer(it).name })
     }
 
 }

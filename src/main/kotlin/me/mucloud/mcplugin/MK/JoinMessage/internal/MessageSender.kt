@@ -1,6 +1,7 @@
 package me.mucloud.mcplugin.MK.JoinMessage.internal
 
 import me.mucloud.mcplugin.MK.JoinMessage.Main
+import me.mucloud.mcplugin.MK.JoinMessage.hook.PAPIHooker
 import me.mucloud.mcplugin.MK.JoinMessage.hook.PAPIHooker.convert
 import net.md_5.bungee.api.ChatColor
 import org.bukkit.Bukkit
@@ -14,7 +15,9 @@ object MessageSender {
     private val CCS: ConsoleCommandSender = Bukkit.getConsoleSender()
 
     fun convert(request: Player, msg: String): String =
-        msg.colored().convert(request)
+        msg.colored()
+            .let { if (PAPIHooker.isHooked()) it.convert(request) else it }
+            .replace("{player}", request.name)
 
     internal fun sendMessage(lvl: MessageLevel, target: CommandSender, msg: String){
         target.sendMessage("$lvl$msg")

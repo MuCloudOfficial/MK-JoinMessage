@@ -15,9 +15,9 @@ class Version(private val main: Main) {
     init {
         getCurrentVersion()
 
-        MessageSender.sendToConsole(MessageLevel.INFO, "MK-JoinMessage | ${Version} | $VersionCN | DEV.$dev")
+        MessageSender.sendToConsole(MessageLevel.INFO, "MK-JoinMessage | $Version | $VersionCN | DEV.$dev")
         MessageSender.sendToConsole(MessageLevel.INFO, "作者：${getAuthorList()}")
-        MessageSender.sendToConsole(MessageLevel.INFO, "MADE IN SAKURA OCEAN & BASED ON SPIGOT API")
+        MessageSender.sendToConsole(MessageLevel.INFO, "MADE IN VOID LAND & BASED ON SPIGOT API")
     }
 
     fun getCurrentVersion(){

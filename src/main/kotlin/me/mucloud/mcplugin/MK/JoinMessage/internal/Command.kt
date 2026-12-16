@@ -29,7 +29,7 @@ object CommandManager: CommandExecutor{
     }
 
     override fun onCommand(sender: CommandSender, cmd: Command, s: String, ss: Array<out String>): Boolean {
-        if(cmd.name.equals("mkjm", true)){
+        run {
             if(!sender.hasPermission("mkjm.admin")){
                 MessageSender.sendMessage(MessageLevel.ERR, sender, "你没有权限执行此操作")
                 return true
@@ -57,7 +57,6 @@ object CommandManager: CommandExecutor{
             }
             return true
         }
-        return false
     }
 
     /**
@@ -69,7 +68,7 @@ object CommandManager: CommandExecutor{
     private fun CMD_info(sender: CommandSender){
         MessageSender.sendMessage(MessageLevel.NULL, sender, """
 
-                §7§l| ${Main.Prefix(false)}  §a${Main.getVersion().getView()} | ${Main.getVersion().getVersion()}    §r§7第 §4${Main.getVersion().getDev()} §7开发版本
+                §7§l| ${Main.Prefix(false)}  §a${Main.getVersion().getView()} | ${Main.getVersion().getViewCN()}    §r§7第 §4${Main.getVersion().getDev()} §7开发版本
                 §7§l| §6作者：${Main.getVersion().getAuthorList()}
                 §7§l| ===================================================
                 §7§l| §b项目站：https://gitee.com/MuCloudOfficial/${Main.Prefix(true)}
@@ -92,7 +91,7 @@ object CommandManager: CommandExecutor{
                 §7§l| §b/mkjm setPlayer [玩家名] [组名]         §b指定一个玩家进入组
                 §7§l| §b/mkjm setSpy [玩家]        §b将指定的用户设置为静默进服
                 §7§l| §b/mkjm listSpy        §b列出静默进服玩家
-                §7§l| ==== MADE IN SAKURA OCEAN & BASED ON SPIGOT API ====
+                §7§l| ==== MADE IN VOID LAND & BASED ON SPIGOT API ====
             """.trimIndent())
     }
 
@@ -114,7 +113,7 @@ object CommandManager: CommandExecutor{
     private fun CMD_reload(sender: CommandSender){
         GroupManager.save()
         Configuration.unInit()
-
+        GroupManager.clearCustom()
         Configuration.init()
         GroupManager.init()
         MessageSender.sendMessage(MessageLevel.FINISH, sender, "${Main.Prefix(false)} §a重载完毕")
@@ -226,16 +225,12 @@ object CommandManager: CommandExecutor{
                 return
             }
             val og = GroupManager.getGroup(p)
-            if(og == null || GroupManager.isSpyPlayer(p)){
-                GroupManager.SPY().delMember(p)
-            }else{
-                if(og.equalsName(g.getName())){
-                    MessageSender.sendMessage(MessageLevel.ERR, sender, "该玩家已在该组中")
-                    return
-                }else{
-                    og.delMember(p)
-                }
+            if(og != null && og.equalsName(g.getName())){
+                MessageSender.sendMessage(MessageLevel.ERR, sender, "该玩家已在该组中")
+                return
             }
+            if(GroupManager.isSpyPlayer(p)) GroupManager.SPY().delMember(p)
+            og?.delMember(p)
             g.addMember(p)
             MessageSender.sendMessage(MessageLevel.FINISH, sender, "已成功将 ${p.name} 转移至 ${g.getName()} 组")
         }
@@ -252,7 +247,7 @@ object CommandManager: CommandExecutor{
                 MessageSender.sendMessage(MessageLevel.ERR, sender, "该玩家已经是静默状态")
                 return
             }
-            GroupManager.getGroup(p)!!.delMember(p)
+            GroupManager.getGroup(p)?.delMember(p)
             GroupManager.SPY().addMember(p)
             MessageSender.sendMessage(MessageLevel.FINISH, sender, "已成功将 ${p.name} 设置为静默状态")
         }
@@ -261,13 +256,7 @@ object CommandManager: CommandExecutor{
     private fun CMD_listSpy(sender: CommandSender){
         MessageSender.sendMessage(MessageLevel.INFO, sender, "当前静默状态玩家(${GroupManager.SPY().size()}):")
         val res = StringBuilder()
-        GroupManager.SPY().forEach {
-            if(GroupManager.SPY().lastIndexOf(it) == 0){
-                res.append(it.name)
-            }else{
-                res.append(it.name + ", ")
-            }
-        }
+        res.append(GroupManager.SPY().mapNotNull { it.name }.joinToString(", "))
         MessageSender.sendMessage(MessageLevel.INFO, sender, res.toString())
     }
 

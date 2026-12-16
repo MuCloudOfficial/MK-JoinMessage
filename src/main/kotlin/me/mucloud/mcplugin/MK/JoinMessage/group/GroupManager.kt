@@ -13,8 +13,13 @@ object GroupManager{
     private val SPY_GROUP = Group("Spy", SendMode.NULL)
 
     fun init(){
-        POOL.add(DEFAULT_GROUP)
-        POOL.add(SPY_GROUP)
+        if (!POOL.contains(DEFAULT_GROUP)) POOL.add(DEFAULT_GROUP)
+        if (!POOL.contains(SPY_GROUP)) POOL.add(SPY_GROUP)
+    }
+
+    /** 仅用于 reload：清空除内置组外的所有组，避免重复加载 */
+    fun clearCustom(){
+        POOL.removeIf { it !== DEFAULT_GROUP && it !== SPY_GROUP }
     }
 
     fun save(){
